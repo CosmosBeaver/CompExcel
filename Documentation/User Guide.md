@@ -1,0 +1,57 @@
+# User Guide
+
+> Practical recipes for searching anomalies and filtering Excel files in CompExcel.
+> Back to [[Index]] | See also: [[Architecture]], [[Input Files]].
+
+## Quick Start
+1. Double-click `run.bat` to open the desktop app.
+2. Click **Română / English** in the top-right corner anytime — both the UI and exported `.csv` follow the active language.
+3. **Option A (Starter Profile):** In Tab **1. Files & Profile**, click **Load Profile...** -> pick `profiles/inventory_sample.yaml`. Both sample `.xls` files, sheets, and column mappings load automatically.
+4. **Option B (Any 2 Excel Files):** Browse **File A** and **File B**, then click **Load Workbooks**.
+5. Go to Tab **4. Compare & Export CSV** -> click **Run Comparison** -> click **Export CSV...**.
+
+---
+
+## Common Search Recipes
+
+### 1. Find Items with Different Prices or Quantities
+- **Tab 2 (Sheets & Layout):** Ensure both files map **ID**, **Price**, and (optionally) **Quantity**.
+  - *Tip:* Click a row in the preview to set **Header Row** (blue); **Shift+Click** to set **Data Start Row** (green).
+- **Tab 4 (Compare & Export CSV):** Run comparison, then set **Filter Anomaly Type** to:
+  - `Price mismatch` / `Diferență de preț`
+  - `Quantity mismatch` / `Diferență de cantitate`
+  - `Price & quantity mismatch` / `Diferență de preț și cantitate`
+- Check the `Price Diff (B - A)` column for exact `Decimal` differences.
+
+### 2. Find Missing Items (Only in A or Only in B)
+- **Tab 4:** Set **Filter Anomaly Type** to:
+  - `Missing in File B` / `Lipsă în Fișierul B` (items in File A not found in File B)
+  - `Missing in File A` / `Lipsă în Fișierul A` (items in File B not found in File A)
+- **Tip — Catch Renamed/Recoded Items:** In **Tab 3 (Smart Filters)**, enable **fuzzy name suggestions** (e.g., `80%` threshold) before running. The `Possible Match Hint` column will suggest likely matches by name without auto-merging them.
+
+### 3. Find Duplicate Inventory Numbers
+- **Tab 4:** Filter by `Duplicate ID in File A` or `Duplicate ID in File B`.
+- Every duplicate occurrence is listed with its sheet and exact Excel row number. Duplicates are held out of price/qty comparisons until resolved.
+
+### 4. Compare Only Specific Sheets (e.g., Only `Ob inv` or Only `Cont 2132`)
+- **Tab 2 (Sheets & Layout):** Click **Clear All** under a file's sheet list, then check only the sheets you want.
+- Layout groups update automatically (e.g., `Cont *` sheets stay grouped; `Ob inv` stays in its own group because it is shifted 2 columns right).
+- Need a custom tweak on one sheet only? Check **Edit individual sheet instead of group**.
+
+### 5. Compare Only Items with a Specific Tag / Category (e.g., `Obiect de inventar`, `DFCB`, or a Specific Account)
+1. **Tab 2:** In **Tag / Category Columns**, check the column(s) you want to filter by (e.g., `[AE] Tip` or `[AG] Cont` in File B, `[T] Locatia` in File A).
+2. **Tab 3 (Smart Filters):** Click **Scan Tag Values**.
+3. Uncheck categories you want to exclude (or keep only the ones you want checked).
+4. **Tab 4:** Click **Run Comparison**.
+
+### 6. Filter by ID Prefix or Keyword (e.g., Only `MF` or Only `OB`, Exclude `CASARE`)
+- **Tab 3 (Smart Filters):**
+  - **ID Prefixes:** type `MF` or `OB, SF` (comma-separated; spaces are normalized automatically, so `MF 970` and `MF974` both match `MF`).
+  - **ID Must Contain:** narrow to IDs containing a specific substring.
+  - **Exclude ID Containing:** drop unwanted IDs matching a substring.
+
+### 7. Search Inside Results Instantly
+- **Tab 4:** Type any ID, item name, sheet name, or tag in the **Search** box to filter the virtualized preview table in real time.
+
+### 8. Save Your Setup for Reuse
+- **Tab 1:** Click **Save Profile...** (`.yaml` or `.json`) to save your chosen files, sheets, column mappings, tag filters, and language so you never configure them twice.
