@@ -1,0 +1,48 @@
+name: '214'
+language: ro
+fuzzy_hints: false
+fuzzy_threshold: 80
+side_a:
+  path: C:\Users\colco\Documents\GitHub\CompExcel\input\NOU_Lista de inventariere
+    2023-2024 FINAL -    2    - 09.04.2024.xls
+  selected_sheets:
+  - Cont 214
+  layouts:
+    Cont 214:
+      header_row: 2
+      data_start_row: 6
+      mapping:
+        id_col: 2
+        price_col: 13
+        qty_col: null
+        name_col: null
+        tag_cols: []
+  filters:
+    tag_includes: {}
+    tag_excludes: {}
+    id_prefixes: []
+    id_contains: ''
+    id_exclude_contains: ''
+side_b:
+  path: C:\Users\colco\Documents\GitHub\CompExcel\input\TABEL    2.xls
+  selected_sheets:
+  - Sheet
+  layouts:
+    Sheet:
+      header_row: 1
+      data_start_row: 2
+      mapping:
+        id_col: 3
+        price_col: 12
+        qty_col: null
+        name_col: null
+        tag_cols:
+        - 32
+  filters:
+    tag_includes:
+      '32':
+      - Cont 214
+    tag_excludes: {}
+    id_prefixes: []
+    id_contains: ''
+    id_exclude_contains: ''

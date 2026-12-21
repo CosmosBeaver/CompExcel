@@ -36,7 +36,7 @@ from compexcel.compare import (
     discover_tag_values,
     extract_side_items,
 )
-from compexcel.export import export_anomalies_csv
+from compexcel.export import export_anomalies_csv, export_anomalies_xls
 from compexcel.i18n import ANOMALY_LABELS, anomaly_label, tr
 from compexcel.layout import (
     LayoutGroup,
@@ -55,6 +55,7 @@ from compexcel.profile import (
     load_profile,
     save_profile,
 )
+from compexcel.ui.filter_header import ColumnFilterPopup, FilterHeaderView
 from compexcel.ui.preview_model import AnomalyTableModel, RawPreviewModel
 
 
@@ -657,8 +658,12 @@ class MainWindow(QMainWindow):
         self.btn_export = QPushButton()
         self.btn_export.setMinimumHeight(34)
         self.btn_export.clicked.connect(self._export_csv)
+        self.btn_export_xls = QPushButton()
+        self.btn_export_xls.setMinimumHeight(34)
+        self.btn_export_xls.clicked.connect(self._export_xls)
         action_row.addWidget(self.btn_compare)
         action_row.addWidget(self.btn_export)
+        action_row.addWidget(self.btn_export_xls)
         action_row.addStretch()
         layout.addLayout(action_row)
 
@@ -671,19 +676,33 @@ class MainWindow(QMainWindow):
         self.lbl_filter_type = QLabel()
         self.cmb_filter_type = QComboBox()
         self.cmb_filter_type.currentIndexChanged.connect(self._apply_result_filter)
+        self.btn_autofit_all = QPushButton()
+        self.btn_autofit_all.clicked.connect(self._autofit_all_columns)
         self.lbl_filter_search = QLabel()
         self.edit_filter_search = QLineEdit()
+        self.edit_filter_search.setMaximumWidth(240)
         self.edit_filter_search.textChanged.connect(self._apply_result_filter)
+        self.btn_clear_filters = QPushButton()
+        self.btn_clear_filters.clicked.connect(self._clear_result_filters)
+        self.lbl_showing = QLabel()
         filter_row.addWidget(self.lbl_filter_type)
         filter_row.addWidget(self.cmb_filter_type)
+        filter_row.addWidget(self.btn_autofit_all)
         filter_row.addWidget(self.lbl_filter_search)
-        filter_row.addWidget(self.edit_filter_search, 1)
+        filter_row.addWidget(self.edit_filter_search)
+        filter_row.addStretch()
+        filter_row.addWidget(self.btn_clear_filters)
+        filter_row.addWidget(self.lbl_showing)
         layout.addLayout(filter_row)
 
         self.result_model = AnomalyTableModel(self._lang, self)
         self.result_table = QTableView()
         self.result_table.setModel(self.result_model)
-        self.result_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.result_header = FilterHeaderView(self.result_table)
+        self.result_header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.result_header.sort_clicked.connect(self._on_header_sort_clicked)
+        self.result_header.filter_clicked.connect(self._on_header_filter_clicked)
+        self.result_table.setHorizontalHeader(self.result_header)
         self.result_table.setAlternatingRowColors(False)
         layout.addWidget(self.result_table, 1)
 
@@ -725,8 +744,11 @@ class MainWindow(QMainWindow):
 
         self.btn_compare.setText(tr(lang, "run_compare"))
         self.btn_export.setText(tr(lang, "export_csv"))
+        self.btn_export_xls.setText(tr(lang, "export_xls"))
         self.lbl_filter_type.setText(tr(lang, "filter_anomaly_type"))
+        self.btn_autofit_all.setText(tr(lang, "autofit_all"))
         self.lbl_filter_search.setText(tr(lang, "filter_search"))
+        self.btn_clear_filters.setText(tr(lang, "clear_filters"))
 
         current_code = self.cmb_filter_type.currentData() or ""
         self.cmb_filter_type.blockSignals(True)
@@ -909,12 +931,87 @@ class MainWindow(QMainWindow):
 
         self._last_result = result
         self.result_model.set_rows(result.anomalies)
+        self._sync_result_header()
         self._refresh_summary_label()
         self.statusBar().showMessage(
             tr(self._lang, "status_done", ms=elapsed_ms, count=result.summary.total_anomalies)
         )
 
+    def _sync_result_header(self) -> None:
+        self.result_header.set_state(
+            self.result_model.active_filter_columns(), self.result_model.sort_specs
+        )
+        self.lbl_showing.setText(
+            tr(
+                self._lang,
+                "showing_rows",
+                shown=self.result_model.shown_count(),
+                total=self.result_model.total_count(),
+            )
+        )
+
+    def _on_header_sort_clicked(self, col: int) -> None:
+        self.result_model.cycle_sort(col)
+        self._sync_result_header()
+
+    def _autofit_column(self, col: int) -> None:
+        if col < 0 or col >= self.result_model.columnCount() or self.result_header.isSectionHidden(col):
+            return
+        fm_header = self.result_header.fontMetrics()
+        fm_cell = self.result_table.fontMetrics()
+        header_text = str(
+            self.result_model.headerData(col, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole) or ""
+        )
+        # Reserve space for the blue sort arrow so autofitted headers never clip.
+        best_w = fm_header.horizontalAdvance(header_text) + 42
+
+        sample_rows = self.result_model.visible_rows()[:500]
+        for row in sample_rows:
+            val = anomaly_label(self._lang, row.anomaly_type) if col == 0 else row.as_tuple()[col]
+            if val:
+                best_w = max(best_w, fm_cell.horizontalAdvance(val) + 20)
+        self.result_header.resizeSection(col, max(60, min(best_w, 420)))
+
+    def _autofit_all_columns(self) -> None:
+        for col in self.result_header.visible_columns():
+            self._autofit_column(col)
+
+    def _on_header_filter_clicked(self, col: int, global_pos) -> None:
+        if self._last_result is None:
+            return
+        values = self.result_model.unique_values_for_column(col)
+        popup = ColumnFilterPopup(
+            col=col,
+            values=values,
+            current_allowed=self.result_model.get_column_filter(col),
+            lang=self._lang,
+            has_hidden_cols=bool(self.result_header.hidden_columns()),
+            parent=self,
+        )
+        popup.move(global_pos)
+        if popup.exec() == ColumnFilterPopup.DialogCode.Accepted:
+            if popup.requested_autofit:
+                self._autofit_column(col)
+            elif popup.requested_show_all:
+                self.result_header.show_all_columns()
+            elif popup.chosen_sort is not None:
+                self.result_model.set_sort(col, popup.chosen_sort)
+            elif popup.applied_filter:
+                self.result_model.set_column_filter(col, popup.chosen_allowed)
+            self._sync_result_header()
+
+    def _clear_result_filters(self) -> None:
+        self.cmb_filter_type.blockSignals(True)
+        self.edit_filter_search.blockSignals(True)
+        self.cmb_filter_type.setCurrentIndex(0)
+        self.edit_filter_search.clear()
+        self.cmb_filter_type.blockSignals(False)
+        self.edit_filter_search.blockSignals(False)
+        self.result_model.clear_all_filters()
+        self._sync_result_header()
+
     def _refresh_summary_label(self) -> None:
+        self._sync_result_header()
         if self._last_result is None:
             self.summary_lbl.setText("")
             return
@@ -940,20 +1037,54 @@ class MainWindow(QMainWindow):
     def _apply_result_filter(self) -> None:
         atype = self.cmb_filter_type.currentData() or ""
         self.result_model.set_filter(atype, self.edit_filter_search.text())
+        self._sync_result_header()
 
     def _export_csv(self) -> None:
         if self._last_result is None:
             QMessageBox.warning(self, tr(self._lang, "err_title"), tr(self._lang, "err_no_results"))
             return
+        exports_dir = Path("exports").resolve()
+        exports_dir.mkdir(parents=True, exist_ok=True)
+        default_path = str(exports_dir / "anomalies.csv")
         path, _ = QFileDialog.getSaveFileName(
-            self, tr(self._lang, "export_csv"), "output/anomalies.csv", tr(self._lang, "csv_dialog_filter")
+            self, tr(self._lang, "export_csv"), default_path, tr(self._lang, "csv_dialog_filter")
         )
         if not path:
             return
         try:
-            export_anomalies_csv(self._last_result, path, lang=self._lang)
+            export_anomalies_csv(
+                self.result_model.visible_rows(),
+                path,
+                lang=self._lang,
+                visible_columns=self.result_header.visible_columns(),
+            )
             QMessageBox.information(
                 self, tr(self._lang, "info_title"), tr(self._lang, "export_success", path=path)
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, tr(self._lang, "err_title"), str(exc))
+
+    def _export_xls(self) -> None:
+        if self._last_result is None:
+            QMessageBox.warning(self, tr(self._lang, "err_title"), tr(self._lang, "err_no_results"))
+            return
+        exports_dir = Path("exports").resolve()
+        exports_dir.mkdir(parents=True, exist_ok=True)
+        default_path = str(exports_dir / "anomalies.xls")
+        path, _ = QFileDialog.getSaveFileName(
+            self, tr(self._lang, "export_xls"), default_path, tr(self._lang, "xls_dialog_filter")
+        )
+        if not path:
+            return
+        try:
+            export_anomalies_xls(
+                self.result_model.visible_rows(),
+                path,
+                lang=self._lang,
+                visible_columns=self.result_header.visible_columns(),
+            )
+            QMessageBox.information(
+                self, tr(self._lang, "info_title"), tr(self._lang, "export_xls_success", path=path)
             )
         except Exception as exc:
             QMessageBox.critical(self, tr(self._lang, "err_title"), str(exc))

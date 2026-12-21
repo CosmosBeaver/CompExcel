@@ -50,8 +50,15 @@
   - **ID Must Contain:** narrow to IDs containing a specific substring.
   - **Exclude ID Containing:** drop unwanted IDs matching a substring.
 
-### 7. Search Inside Results Instantly
-- **Tab 4:** Type any ID, item name, sheet name, or tag in the **Search** box to filter the virtualized preview table in real time.
+### 7. Sort, Filter, Autofit & Hide Columns
+- **Multi-column sort (Left-Click):** Left-click any column header to cycle **Ascending (`▲`) → Descending (`▼`) → Off** (blue indicator, never overlaps text). You can sort multiple columns at the same time — priority runs **from left to right** (e.g., sort `Anomaly Type` + `Price Diff` to group by anomaly type and order by price difference within each group). Numeric columns (`Price`, `Price Diff`, `Quantity`, `Row`) sort numerically with blank cells always at the bottom.
+- **Filter & column actions (Right-Click):** Right-click any column header to open its menu:
+  - Searchable unique-values checklist with counts (active filtered columns show a subtle blue bottom accent bar)
+  - Quick sort buttons (including **Sort by `|Diff|`** on `Price Diff` / `Qty Diff`)
+  - **Autofit Column** & **Show All Columns**
+- **Autofit All Columns:** Click **Autofit Columns** (`Potrivește Coloanele`) next to the anomaly filter dropdown to fit every visible column to its text.
+- **Hide / Unhide Columns:** Drag a column's right border into its neighbor to hide it. A small blue downward triangle (`▾`) appears at the top between the adjacent visible columns — click it to restore all hidden columns in that gap.
+- **Export CSV / Export XLS:** Both buttons default to `exports/` and export the **currently visible rows, sort order, and visible columns** (hidden columns are omitted). `.xls` exports include a bold frozen header row, auto-fitted column widths, and real numeric cells for prices/quantities.
 
 ### 8. Save Your Setup for Reuse
 - **Tab 1:** Click **Save Profile...** (`.yaml` or `.json`) to save your chosen files, sheets, column mappings, tag filters, and language so you never configure them twice.

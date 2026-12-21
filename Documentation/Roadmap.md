@@ -11,5 +11,5 @@
 - [x] **5. Starter Profile & Verification** — `profiles/inventory_sample.yaml`, `tests/test_compexcel.py` (7/7 passing; real `.xls` pair of ~9,400 items compared in **~360 ms**)
 
 ## Possible Next Steps (v1.1+)
+- [x] **Tab 4 Column Sorting & Excel-Style Filters** — Click header to sort (Asc/Desc/Off, numeric + `|Diff|`, blanks at bottom), Excel-style `▼` unique-values checklist per column, Clear Filters + Showing X/Y counter, CSV exports filtered & sorted view.
 - Bundle standalone Windows `.exe` with PyInstaller if distribution without Python is needed.
-- Add column-sorting on the Results Qt table (`QSortFilterProxyModel`).
