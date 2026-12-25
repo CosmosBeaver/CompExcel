@@ -8,11 +8,16 @@
 2. Click **Română / English** in the top-right corner anytime — both the UI and exported `.csv` follow the active language.
 3. **Option A (Starter Profile):** In Tab **1. Files & Profile**, click **Load Profile...** -> pick `profiles/inventory_sample.yaml`. Both sample `.xls` files, sheets, and column mappings load automatically.
 4. **Option B (Any 2 Excel Files):** Browse **File A** and **File B**, then click **Load Workbooks**.
-5. Go to Tab **4. Compare & Export CSV** -> click **Run Comparison** -> click **Export CSV...**.
+5. Go to Tab **4. Compare & Export CSV** -> click **Run ▾** (`Rulează ▾`) -> choose **Find Anomalies** (`Găsește Anomalii`) or **Find Similarities** (`Găsește Similitudini`) -> click **Export CSV...** or **Export XLS...**.
 
 ---
 
 ## Common Search Recipes
+
+### 0. Find Exact Similarities (Items Present in Both Files with Matching Price & Quantity)
+- **Tab 4:** Click **Run ▾** → **Find Similarities** (`Găsește Similitudini`).
+- Shows every unique item that appears in **both** files with identical price and quantity (highlighted in soft green).
+- **Export CSV / XLS** defaults to `exports/similarities.csv` / `exports/similarities.xls` with the currently visible filtered/sorted rows and columns.
 
 ### 1. Find Items with Different Prices or Quantities
 - **Tab 2 (Sheets & Layout):** Ensure both files map **ID**, **Price**, and (optionally) **Quantity**.

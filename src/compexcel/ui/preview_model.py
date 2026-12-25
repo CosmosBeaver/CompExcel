@@ -87,6 +87,7 @@ _ANOMALY_COLORS: dict[str, QColor] = {
     "PRICE_AND_QTY_MISMATCH": QColor(255, 228, 196),
     "DUPLICATE_IN_A": QColor(238, 226, 255),
     "DUPLICATE_IN_B": QColor(238, 226, 255),
+    "EXACT_MATCH": QColor(222, 245, 226),
 }
 
 

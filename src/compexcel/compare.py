@@ -167,6 +167,7 @@ class ComparisonSummary:
 class ComparisonResult:
     anomalies: list[AnomalyRow]
     summary: ComparisonSummary
+    matches: list[AnomalyRow] = field(default_factory=list)
 
 
 def _clean_text(value: object) -> str:
@@ -381,6 +382,7 @@ def compare_sides(
         map_b[item.item_id_norm].append(item)
 
     anomalies: list[AnomalyRow] = []
+    matches: list[AnomalyRow] = []
     summary = ComparisonSummary(
         blank_skipped_a=ext_a.blank_id_skipped,
         blank_skipped_b=ext_b.blank_id_skipped,
@@ -465,6 +467,28 @@ def compare_sides(
 
         if not price_differs and not qty_differs:
             summary.matched += 1
+            matches.append(
+                AnomalyRow(
+                    anomaly_type="EXACT_MATCH",
+                    item_id_norm=key,
+                    item_id_a=rec_a.item_id_raw,
+                    item_id_b=rec_b.item_id_raw,
+                    name_a=rec_a.name,
+                    name_b=rec_b.name,
+                    price_a=format_decimal(rec_a.price),
+                    price_b=format_decimal(rec_b.price),
+                    price_diff="0" if check_price and rec_a.price is not None and rec_b.price is not None else "",
+                    qty_a=format_decimal(rec_a.qty),
+                    qty_b=format_decimal(rec_b.qty),
+                    qty_diff="0" if check_qty and rec_a.qty is not None and rec_b.qty is not None else "",
+                    sheet_a=rec_a.sheet,
+                    row_a=str(rec_a.excel_row),
+                    sheet_b=rec_b.sheet,
+                    row_b=str(rec_b.excel_row),
+                    tag_a=rec_a.tag_summary(),
+                    tag_b=rec_b.tag_summary(),
+                )
+            )
             continue
 
         if price_differs and qty_differs:
@@ -533,4 +557,4 @@ def compare_sides(
     if fuzzy_hints:
         _attach_fuzzy_hints(anomalies, missing_in_b_recs, missing_in_a_recs, fuzzy_threshold)
 
-    return ComparisonResult(anomalies=anomalies, summary=summary)
+    return ComparisonResult(anomalies=anomalies, summary=summary, matches=matches)

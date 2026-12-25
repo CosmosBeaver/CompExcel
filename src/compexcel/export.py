@@ -42,6 +42,7 @@ def export_anomalies_xls(
     output_path: str | Path,
     lang: str = "en",
     visible_columns: Sequence[int] | None = None,
+    sheet_base_name: str | None = None,
 ) -> Path:
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -55,7 +56,7 @@ def export_anomalies_xls(
         "borders: bottom thin;"
     )
 
-    base_name = "Anomalii" if lang == "ro" else "Anomalies"
+    base_name = sheet_base_name or ("Anomalii" if lang == "ro" else "Anomalies")
     chunks = [
         rows[i : i + _XLS_MAX_DATA_ROWS]
         for i in range(0, max(len(rows), 1), _XLS_MAX_DATA_ROWS)

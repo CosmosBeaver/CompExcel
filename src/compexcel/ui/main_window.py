@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSpinBox,
@@ -528,6 +529,7 @@ class MainWindow(QMainWindow):
         self._wb_b: WorkbookData | None = None
         self._loaded_profile: ComparisonProfile | None = None
         self._last_result: ComparisonResult | None = None
+        self._result_mode: str = "anomalies"
 
         self.resize(1280, 820)
         central = QWidget()
@@ -652,16 +654,21 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(tab)
 
         action_row = QHBoxLayout()
-        self.btn_compare = QPushButton()
-        self.btn_compare.setMinimumHeight(34)
-        self.btn_compare.clicked.connect(self._run_comparison)
+        self.btn_run = QPushButton()
+        self.btn_run.setMinimumHeight(34)
+        self.run_menu = QMenu(self.btn_run)
+        self.act_find_anomalies = self.run_menu.addAction("")
+        self.act_find_similarities = self.run_menu.addAction("")
+        self.act_find_anomalies.triggered.connect(lambda: self._run_comparison("anomalies"))
+        self.act_find_similarities.triggered.connect(lambda: self._run_comparison("similarities"))
+        self.btn_run.setMenu(self.run_menu)
         self.btn_export = QPushButton()
         self.btn_export.setMinimumHeight(34)
         self.btn_export.clicked.connect(self._export_csv)
         self.btn_export_xls = QPushButton()
         self.btn_export_xls.setMinimumHeight(34)
         self.btn_export_xls.clicked.connect(self._export_xls)
-        action_row.addWidget(self.btn_compare)
+        action_row.addWidget(self.btn_run)
         action_row.addWidget(self.btn_export)
         action_row.addWidget(self.btn_export_xls)
         action_row.addStretch()
@@ -742,7 +749,9 @@ class MainWindow(QMainWindow):
         self.chk_fuzzy.setText(tr(lang, "fuzzy_toggle"))
         self.lbl_fuzzy_thr.setText(tr(lang, "fuzzy_threshold"))
 
-        self.btn_compare.setText(tr(lang, "run_compare"))
+        self.btn_run.setText(tr(lang, "run_menu"))
+        self.act_find_anomalies.setText(tr(lang, "run_anomalies"))
+        self.act_find_similarities.setText(tr(lang, "run_similarities"))
         self.btn_export.setText(tr(lang, "export_csv"))
         self.btn_export_xls.setText(tr(lang, "export_xls"))
         self.lbl_filter_type.setText(tr(lang, "filter_anomaly_type"))
@@ -750,18 +759,26 @@ class MainWindow(QMainWindow):
         self.lbl_filter_search.setText(tr(lang, "filter_search"))
         self.btn_clear_filters.setText(tr(lang, "clear_filters"))
 
+        self._rebuild_type_filter_combo()
+
+        self.result_model.set_language(lang)
+        self._refresh_summary_label()
+
+    def _rebuild_type_filter_combo(self) -> None:
+        lang = self._lang
         current_code = self.cmb_filter_type.currentData() or ""
         self.cmb_filter_type.blockSignals(True)
         self.cmb_filter_type.clear()
         self.cmb_filter_type.addItem(tr(lang, "filter_all"), "")
-        for code in ANOMALY_LABELS["en"]:
+        if self._result_mode == "similarities":
+            codes = ("EXACT_MATCH",)
+        else:
+            codes = tuple(c for c in ANOMALY_LABELS["en"] if c != "EXACT_MATCH")
+        for code in codes:
             self.cmb_filter_type.addItem(anomaly_label(lang, code), code)
         idx = self.cmb_filter_type.findData(current_code)
         self.cmb_filter_type.setCurrentIndex(max(idx, 0))
         self.cmb_filter_type.blockSignals(False)
-
-        self.result_model.set_language(lang)
-        self._refresh_summary_label()
 
     def _refresh_loaded_labels(self) -> None:
         lang = self._lang
@@ -892,7 +909,7 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(self, tr(self._lang, "err_title"), str(exc))
 
-    def _run_comparison(self) -> None:
+    def _run_comparison(self, mode: str = "anomalies") -> None:
         if not self._wb_a or not self._wb_b:
             QMessageBox.warning(self, tr(self._lang, "err_title"), tr(self._lang, "err_load_both"))
             return
@@ -924,17 +941,21 @@ class MainWindow(QMainWindow):
         result = compare_sides(
             ext_a,
             ext_b,
-            fuzzy_hints=profile.fuzzy_hints,
+            fuzzy_hints=profile.fuzzy_hints if mode == "anomalies" else False,
             fuzzy_threshold=profile.fuzzy_threshold,
         )
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
         self._last_result = result
-        self.result_model.set_rows(result.anomalies)
+        self._result_mode = mode
+        self._rebuild_type_filter_combo()
+        rows_to_show = result.matches if mode == "similarities" else result.anomalies
+        self.result_model.set_rows(rows_to_show)
         self._sync_result_header()
         self._refresh_summary_label()
+        status_key = "status_done_similarities" if mode == "similarities" else "status_done"
         self.statusBar().showMessage(
-            tr(self._lang, "status_done", ms=elapsed_ms, count=result.summary.total_anomalies)
+            tr(self._lang, status_key, ms=elapsed_ms, count=len(rows_to_show))
         )
 
     def _sync_result_header(self) -> None:
@@ -1045,7 +1066,8 @@ class MainWindow(QMainWindow):
             return
         exports_dir = Path("exports").resolve()
         exports_dir.mkdir(parents=True, exist_ok=True)
-        default_path = str(exports_dir / "anomalies.csv")
+        stem = "similarities" if self._result_mode == "similarities" else "anomalies"
+        default_path = str(exports_dir / f"{stem}.csv")
         path, _ = QFileDialog.getSaveFileName(
             self, tr(self._lang, "export_csv"), default_path, tr(self._lang, "csv_dialog_filter")
         )
@@ -1070,18 +1092,25 @@ class MainWindow(QMainWindow):
             return
         exports_dir = Path("exports").resolve()
         exports_dir.mkdir(parents=True, exist_ok=True)
-        default_path = str(exports_dir / "anomalies.xls")
+        stem = "similarities" if self._result_mode == "similarities" else "anomalies"
+        default_path = str(exports_dir / f"{stem}.xls")
         path, _ = QFileDialog.getSaveFileName(
             self, tr(self._lang, "export_xls"), default_path, tr(self._lang, "xls_dialog_filter")
         )
         if not path:
             return
+        sheet_base = (
+            ("Similitudini" if self._lang == "ro" else "Similarities")
+            if self._result_mode == "similarities"
+            else ("Anomalii" if self._lang == "ro" else "Anomalies")
+        )
         try:
             export_anomalies_xls(
                 self.result_model.visible_rows(),
                 path,
                 lang=self._lang,
                 visible_columns=self.result_header.visible_columns(),
+                sheet_base_name=sheet_base,
             )
             QMessageBox.information(
                 self, tr(self._lang, "info_title"), tr(self._lang, "export_xls_success", path=path)

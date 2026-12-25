@@ -17,6 +17,7 @@
 | 10  | Localization (i18n)          | **Română / English** toggle button                  | Switches both UI text and exported CSV headers/anomaly labels; internal code stays 100% English                                                                                   |
 | 11  | Code Style                   | English code, minimal *why* comments                | Comment rarely — only when code is abstract/non-obvious, never *what* it does                                                                                                     |
 | 12  | Tab 4 Sort & Column Filters  | Left-click sort + right-click menu + drag-hide      | Non-overlapping blue sort arrow on left-click, right-click filter/sort/autofit popup, drag border to hide (`▾` triangle to restore), Autofit Columns button, CSV exports visible rows & columns |
+| 13  | Run Modes & XLS Export       | **Run ▾** (`Find Anomalies` / `Find Similarities`) + `.xls` | `Find Similarities` returns strict exact matches (same ID, identical price/qty); exports default to `exports/` in both `.csv` and `.xls` (`xlwt`) |
 
 ## Implementation Details (Defaults)
 - Decimal parsing: strip spaces/currency, handle both dot and comma decimals safely.

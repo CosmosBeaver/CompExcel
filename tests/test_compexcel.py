@@ -81,6 +81,10 @@ def test_compare_sides_anomalies_and_duplicates() -> None:
     res = compare_sides(ext_a, ext_b, fuzzy_hints=True, fuzzy_threshold=60)
     s = res.summary
     assert s.matched == 1
+    assert len(res.matches) == 1
+    assert res.matches[0].anomaly_type == "EXACT_MATCH"
+    assert res.matches[0].item_id_norm == "MF1"
+    assert res.matches[0].price_diff == "0"
     assert s.price_mismatch == 1
     assert s.qty_mismatch == 1
     assert s.price_and_qty_mismatch == 1
@@ -181,11 +185,16 @@ def test_gui_headless_smoke_and_language_toggle() -> None:
     win = MainWindow(lang="en")
     assert win.btn_lang.text() == "Română"
     assert "Files" in win.tabs.tabText(0)
+    assert win.btn_run.text() == "Run"
+    assert win.act_find_anomalies.text() == "Find Anomalies"
+    assert win.act_find_similarities.text() == "Find Similarities"
 
     win._toggle_language()
     assert win.btn_lang.text() == "English"
     assert "Fișiere" in win.tabs.tabText(0)
     assert "Resetează" in win.btn_clear_filters.text()
+    assert win.btn_run.text() == "Rulează"
+    assert win.act_find_similarities.text() == "Găsește Similitudini"
     win.close()
 
 

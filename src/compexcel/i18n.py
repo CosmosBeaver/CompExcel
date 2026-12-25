@@ -33,6 +33,7 @@ ANOMALY_LABELS: dict[str, dict[str, str]] = {
         "PRICE_AND_QTY_MISMATCH": "Price & quantity mismatch",
         "DUPLICATE_IN_A": "Duplicate ID in File A",
         "DUPLICATE_IN_B": "Duplicate ID in File B",
+        "EXACT_MATCH": "Exact match",
     },
     "ro": {
         "MISSING_IN_B": "Lipsă în Fișierul B",
@@ -42,6 +43,7 @@ ANOMALY_LABELS: dict[str, dict[str, str]] = {
         "PRICE_AND_QTY_MISMATCH": "Diferență de preț și cantitate",
         "DUPLICATE_IN_A": "ID duplicat în Fișierul A",
         "DUPLICATE_IN_B": "ID duplicat în Fișierul B",
+        "EXACT_MATCH": "Potrivire exactă",
     },
 }
 
@@ -131,7 +133,9 @@ UI_STRINGS: dict[str, dict[str, str]] = {
         "no_tag_cols": "Select at least one Tag/Category column in Step 2 to filter by categories.",
         "fuzzy_toggle": "Enable fuzzy name suggestions for missing items (hints only, never auto-merged)",
         "fuzzy_threshold": "Min similarity (%):",
-        "run_compare": "Run Comparison",
+        "run_menu": "Run",
+        "run_anomalies": "Find Anomalies",
+        "run_similarities": "Find Similarities",
         "export_csv": "Export CSV...",
         "export_xls": "Export XLS...",
         "filter_anomaly_type": "Filter Anomaly Type:",
@@ -174,6 +178,7 @@ UI_STRINGS: dict[str, dict[str, str]] = {
         "status_loading": "Loading workbooks...",
         "status_comparing": "Comparing...",
         "status_done": "Done in {ms:.0f} ms — {count} anomalies found.",
+        "status_done_similarities": "Done in {ms:.0f} ms — {count} exact matches found.",
     },
     "ro": {
         "app_title": "CompExcel — Comparator Anomalii Excel",
@@ -215,7 +220,9 @@ UI_STRINGS: dict[str, dict[str, str]] = {
         "no_tag_cols": "Selectează cel puțin o coloană Etichetă/Categorie la Pasul 2 pentru filtrare pe categorii.",
         "fuzzy_toggle": "Activează sugestii fuzzy după denumire pentru articolele lipsă (doar sugestii, fără îmbinare automată)",
         "fuzzy_threshold": "Similaritate minimă (%):",
-        "run_compare": "Rulează Compararea",
+        "run_menu": "Rulează",
+        "run_anomalies": "Găsește Anomalii",
+        "run_similarities": "Găsește Similitudini",
         "export_csv": "Exportă CSV...",
         "export_xls": "Exportă XLS...",
         "filter_anomaly_type": "Filtrează Tip Anomalie:",
@@ -258,6 +265,7 @@ UI_STRINGS: dict[str, dict[str, str]] = {
         "status_loading": "Se încarcă fișierele...",
         "status_comparing": "Se compară...",
         "status_done": "Finalizat în {ms:.0f} ms — {count} anomalii găsite.",
+        "status_done_similarities": "Finalizat în {ms:.0f} ms — {count} potriviri exacte găsite.",
     },
 }
 
